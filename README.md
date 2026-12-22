@@ -33,4 +33,6 @@ Only `state` is required. The topic name is the only thing keeping the feed priv
 
 ## Build
 
-On a Mac with Xcode 27: `brew install xcodegen`, copy `Feed.example.xcconfig` to `Feed.xcconfig` and fill in a topic, then run `Tools/build-ipa.sh`. Every push also builds the .ipa and runs the tests on GitHub.
+On a Mac with Xcode 27: `brew install xcodegen`, copy `Feed.example.xcconfig` to `Feed.xcconfig` and fill in a topic, then run `Tools/build-ipa.sh`.
+
+Without a Mac: every push builds the .ipa and runs the tests on GitHub. That .ipa has a placeholder for the feed, so put yours in with `python3 Tools/set-feed.py downloaded.ipa InstinctNow.ipa`.

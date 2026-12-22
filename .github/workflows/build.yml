@@ -9,8 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: which xcodegen || brew install --quiet xcodegen
-      - env: { FEED_TOPIC: "${{ secrets.FEED_TOPIC }}" }
-        run: printf 'FEED_HOST = ntfy.sh\nFEED_TOPIC = %s\n' "$FEED_TOPIC" > Feed.xcconfig
+      # A placeholder: what is built here is public. Tools/set-feed.py puts the real one in.
+      - run: printf 'FEED_HOST = ntfy.sh\nFEED_TOPIC = placeholder-not-a-real-topic\n' > Feed.xcconfig
       - run: Tools/build-ipa.sh
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: build/InstinctNow.ipa, if-no-files-found: error }
