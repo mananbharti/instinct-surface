@@ -41,7 +41,7 @@ jobs:
       - name: On the phone
         if: always()
         run: |
-          (until [ -f /tmp/shots/record ]; do sleep 1; done; xcrun simctl io $SIM recordVideo --codec h264 --force /tmp/shots/lock.mp4 & R=$!; sleep 14; kill -INT $R; wait $R) &
+          (until [ -f /tmp/shots/record ]; do sleep 1; done; perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' xcrun simctl io $SIM recordVideo --codec h264 --force /tmp/shots/lock.mp4 & R=$!; sleep 14; kill -INT $R; wait $R) &
           xcodebuild test-without-building -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim -only-testing:UITests -parallel-testing-enabled NO 2>&1 | grep -E 'error|Test Case|failed|passed|Executed' | tail -60; X=${PIPESTATUS[0]}
           exit $X
       - if: always()

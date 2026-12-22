@@ -49,11 +49,10 @@ final class PhoneTests: XCTestCase {
         shoot("03-not-installed")
 
         XCUIDevice.shared.press(.home)
-        sleep(3)
-        shoot("04-island-compact")
+        for i in 0..<5 { sleep(2); shoot("04-island-compact-\(i)") }
         let island = phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.032))
         island.press(forDuration: 1.2)
-        for i in 0..<4 { shoot("05-island-expanded-\(i)") }
+        for i in 0..<6 { shoot("05-island-expanded-\(i)"); usleep(700_000) }
         dump("05-island")
         XCUIDevice.shared.press(.home)
 
@@ -66,6 +65,7 @@ final class PhoneTests: XCTestCase {
         if allowCard.waitForExistence(timeout: 3) { allowCard.tap(); sleep(1) }
         FileManager.default.createFile(atPath: "/tmp/shots/record", contents: nil)
         for i in 0..<6 { shoot("06-lock-\(i)") }
+        sleep(12)
         dump("06-lock")
         sleep(6)
         shoot("07-lock-later")
@@ -130,7 +130,7 @@ final class PhoneTests: XCTestCase {
         guard customize.waitForExistence(timeout: 6) else { return XCTFail("no Customize") }
         customize.tap(); sleep(3)
         shoot("31-customize"); dump("31-customize")
-        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap(); sleep(3)
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.785)).tap(); sleep(3)
         shoot("32-add"); dump("32-add")
         let mine = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Instinct Now'"))
         let list = phone.collectionViews.firstMatch
@@ -139,5 +139,26 @@ final class PhoneTests: XCTestCase {
         guard mine.firstMatch.exists else { return XCTFail("not offered") }
         mine.firstMatch.tap(); sleep(3)
         shoot("34-mine"); dump("34-mine")
+        let sample = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'in a line'"))
+        for i in 0..<2 {
+            if sample.firstMatch.waitForExistence(timeout: 4) { sample.firstMatch.tap() }
+            else { phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap() }
+            sleep(2)
+            shoot("35-added-\(i)"); dump("35-added-\(i)")
+            phone.swipeLeft(); sleep(1)
+        }
+        for label in ["Close", "Done", "Done"] {
+            let button = phone.buttons[label].firstMatch
+            if button.waitForExistence(timeout: 3), button.isHittable { button.tap(); sleep(2) }
+        }
+        shoot("36-set"); dump("36-set")
+        press("pressLockButton"); sleep(2); press("pressLockButton"); sleep(4)
+        shoot("37-lock"); dump("37-lock")
+        let widget = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Reading the lease'")).firstMatch
+        XCTAssert(widget.waitForExistence(timeout: 10), "no Lock Screen widget")
+        if widget.exists { widget.tap() }
+        XCTAssert(app.wait(for: .runningForeground, timeout: 10), "a tap on the Lock Screen did not open the app")
+        sleep(1)
+        shoot("38-after-tap")
     }
 }
