@@ -151,7 +151,13 @@ final class PhoneTests: XCTestCase {
         customize.tap(); sleep(3)
         shoot("31-customize"); dump("31-customize")
         sleep(5)
-        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.785)).tap(); sleep(8)
+        let add = phone.buttons["grouped-widgets-reticle-view"].firstMatch
+        let listed = phone.descendants(matching: .any).matching(NSPredicate(format: "label == 'Batteries'")).firstMatch
+        for i in 0..<5 where !listed.exists {
+            if add.exists { add.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+            print("SHOWS the widget list \(listed.waitForExistence(timeout: 12)) on try \(i + 1)")
+        }
+        sleep(2)
         shoot("32-add"); dump("32-add")
         let mine = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Instinct Now'"))
         let list = phone.collectionViews.firstMatch
