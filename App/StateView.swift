@@ -69,8 +69,10 @@ struct StateLayout: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 24).padding(.top, 32).padding(.bottom, 28)
 
+            // Held near its drawn size: stretched further, the chalk goes soft and heavy.
             LoopView(work: face.work)
-                .padding(40)
+                .frame(maxWidth: 300, maxHeight: 260)
+                .padding(32)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { Look.slate.ignoresSafeArea() }
         }

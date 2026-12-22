@@ -51,16 +51,22 @@ import WidgetKit
         }
     }
 
+    @Test func lockScreen() throws {
+        for (name, face) in faces {
+            try save("8rectangular-\(name)", CGSize(width: 172, height: 76), corner: 0, LockView(face: face, family: .accessoryRectangular))
+            try save("9circular-\(name)", CGSize(width: 76, height: 76), corner: 0, LockView(face: face, family: .accessoryCircular))
+        }
+    }
+
     @Test func everyDrawingIsInTheBundle() {
-        let phone = UITraitCollection(displayScale: 3)
-        func exists(_ name: String) -> Bool { UIImage(named: name, in: Drawing.bundle, compatibleWith: phone) != nil }
+        func exists(_ image: Image) -> Bool { (ImageRenderer(content: image).cgImage?.width ?? 0) > 8 }
         for work in Work.allCases {
-            #expect(exists("\(work.rawValue)-still"))
+            #expect(exists(Drawing.still(work)), "\(work) still")
             for index in 0..<work.frameCount {
-                #expect(exists("\(work.rawValue)-\(index)"), "\(work) \(index)")
-                #expect(exists("\(work.rawValue)-\(index)-small"), "\(work) \(index) small")
+                #expect(exists(Drawing.frame(work, index)), "\(work) \(index)")
+                #expect(exists(Drawing.frame(work, index, small: true)), "\(work) \(index) small")
             }
-            #expect(!exists("\(work.rawValue)-\(work.frameCount)"))
+            #expect(!exists(Drawing.frame(work, work.frameCount)), "\(work) has more frames than it says")
         }
     }
 }

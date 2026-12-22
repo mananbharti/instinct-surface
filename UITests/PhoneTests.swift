@@ -111,4 +111,26 @@ final class PhoneTests: XCTestCase {
         sleep(2)
         shoot("25-after-tap")
     }
+
+    func test3LockScreenWidget() {
+        say(#"{"state":"reading","line":"Reading the lease.","task":"Lease renewal"}"#)
+        XCUIDevice.shared.press(.home); sleep(1)
+        press("pressLockButton"); sleep(2); press("pressLockButton"); sleep(2)
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(forDuration: 2)
+        sleep(2)
+        shoot("30-posters"); dump("30-posters")
+        let customize = phone.buttons["Customize"].firstMatch
+        guard customize.waitForExistence(timeout: 6) else { return XCTFail("no Customize") }
+        customize.tap(); sleep(3)
+        shoot("31-customize"); dump("31-customize")
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap(); sleep(3)
+        shoot("32-add"); dump("32-add")
+        let mine = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Instinct Now'"))
+        let list = phone.collectionViews.firstMatch
+        for _ in 0..<5 where !(mine.firstMatch.exists && mine.firstMatch.isHittable) { list.swipeUp(); sleep(1) }
+        shoot("33-list"); dump("33-list")
+        guard mine.firstMatch.exists else { return XCTFail("not offered") }
+        mine.firstMatch.tap(); sleep(3)
+        shoot("34-mine"); dump("34-mine")
+    }
 }

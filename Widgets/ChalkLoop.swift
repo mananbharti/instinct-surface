@@ -59,10 +59,11 @@ struct ChalkLoop: View {
     private func gate(opens offset: Double, every seconds: Int, side: CGFloat) -> some View {
         let minute = (since.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60 - 60
         return Text(Date(timeIntervalSinceReferenceDate: minute + offset), style: .timer)
-            .font(.custom("InstinctTick\(seconds)", fixedSize: side * 2))
+            .font(.custom("InstinctTick\(seconds)", fixedSize: side))
             .environment(\.locale, Locale(identifier: "en_US_POSIX"))
             .lineLimit(1)
-            .fixedSize()
+            // Not fixedSize(): timer text then claims a very wide line and the block
+            // lands out of sight. The block overhangs this square on every side.
             .frame(width: side, height: side)
     }
 }
