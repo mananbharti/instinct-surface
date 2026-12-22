@@ -111,6 +111,7 @@ final class Keeper {
     private func beat() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(30))
+            log.info("beat")
             if let reading, !Task.isCancelled { await take(reading) }
         }
     }

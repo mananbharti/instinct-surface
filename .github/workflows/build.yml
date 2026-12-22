@@ -26,6 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         only: [Tests, UITests/PhoneTests/test1LiveActivity, UITests/PhoneTests/test2HomeWidget, UITests/PhoneTests/test3LockScreenWidget]
+        go: [1]
+        include:
+          - { only: UITests/PhoneTests/test1LiveActivity, go: 2 }
+          - { only: UITests/PhoneTests/test1LiveActivity, go: 3 }
     steps:
       - uses: actions/checkout@v4
       - run: which xcodegen || brew install --quiet xcodegen
@@ -34,7 +38,7 @@ jobs:
           T=instinct-now-test-$(openssl rand -hex 12)
           printf 'FEED_HOST = ntfy.sh\nFEED_TOPIC = %s\n' $T > Feed.xcconfig
           echo "TEST_RUNNER_FEED_TOPIC=$T" >> $GITHUB_ENV
-          echo "NAME=$(basename ${{ matrix.only }})" >> $GITHUB_ENV
+          echo "NAME=$(basename ${{ matrix.only }})-${{ matrix.go }}" >> $GITHUB_ENV
           xcodegen generate --quiet
           mkdir -p /tmp/shots
           D=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|test("iOS-27-2"))|.value[]|select(.name=="iPhone 18 Pro")][0].udid')
@@ -42,17 +46,19 @@ jobs:
       - run: xcodebuild -quiet build-for-testing -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim
       - name: ${{ matrix.only }}
         run: |
+          set +e
           xcrun simctl bootstatus $SIM -b > /dev/null
           # Records the Lock Screen between two files the test leaves. Background jobs
           # ignore INT unless told otherwise, and simctl needs it to finish the video.
           (until [ -f /tmp/shots/record ]; do sleep 1; done
-           perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' xcrun simctl io $SIM recordVideo --codec h264 --force /tmp/shots/lock.mp4 & R=$!
+           perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' xcrun simctl io $SIM recordVideo --codec h264 --force /tmp/shots/lock.mp4 2> /tmp/shots/recorder.log & R=$!
            for i in $(seq 40); do [ -f /tmp/shots/recorded ] && break; sleep 1; done
            kill -INT $R; wait $R) & V=$!
           xcodebuild test-without-building -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim -only-testing:${{ matrix.only }} -parallel-testing-enabled NO > /tmp/shots/$NAME.log 2>&1; X=$?
-          grep -E '✘|error:|Test Case|Test run with' /tmp/shots/$NAME.log | head -40
+          grep -E '✘|error:|Test Case|Test run with|SHOWS' /tmp/shots/$NAME.log | head -40
           [ -f /tmp/shots/record ] && wait $V || kill $V
-          xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'subsystem == "com.mananbharti.instinctnow"' > /tmp/shots/app.log || true
+          xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'subsystem == "com.mananbharti.instinctnow"' > /tmp/shots/app.log
+          xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'eventMessage CONTAINS "com.mananbharti.instinctnow" AND (process == "liveactivitiesd" OR process == "runningboardd" OR process == "SpringBoard" OR process == "locationd" OR process == "chronod")' | tail -c 3000000 > /tmp/shots/system.log
           exit $X
       - if: always()
         uses: actions/upload-artifact@v4

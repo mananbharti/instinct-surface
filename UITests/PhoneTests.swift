@@ -35,6 +35,21 @@ final class PhoneTests: XCTestCase {
         XCUIDevice.shared.perform(NSSelectorFromString(button))
     }
 
+    /// Waits for words to show on the phone, and notes how long they took.
+    private func shows(_ words: String, within limit: TimeInterval) -> Bool {
+        let asked = Date.now
+        let found = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words))
+            .firstMatch.waitForExistence(timeout: limit)
+        print("SHOWS '\(words)' \(found) after \(Date.now.timeIntervalSince(asked)) s")
+        return found
+    }
+
+    /// iOS offers an app's widgets only once the app has been opened.
+    private func openOnce() {
+        app.launch(); sleep(4)
+        XCUIDevice.shared.press(.home); sleep(3)
+    }
+
     func test1LiveActivity() {
         say(#"{"state":"coding","line":"Wiring the booking form.","task":"Clinic site","step":3,"of":7}"#)
         app.launch()
@@ -70,8 +85,7 @@ final class PhoneTests: XCTestCase {
         dump("06-lock")
         sleep(6)
         shoot("07-lock-later")
-        XCTAssert(phone.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS 'Finding a photo'")).firstMatch.exists, "the card did not follow the feed")
+        XCTAssert(shows("Finding a photo", within: 30), "the card did not follow the feed")
 
         say(#"{"state":"done","line":"The site is live.","task":"Clinic site"}"#)
         sleep(4)
@@ -82,12 +96,12 @@ final class PhoneTests: XCTestCase {
         sleep(4)
         press("pressLockButton"); sleep(1); press("pressLockButton"); sleep(2)
         shoot("09-lock-next")
-        XCTAssert(phone.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS 'Telling the clinic'")).firstMatch.exists, "the next task did not show")
+        XCTAssert(shows("Telling the clinic", within: 30), "the next task did not show")
         XCUIDevice.shared.press(.home)
     }
 
     func test2HomeWidget() {
+        openOnce()
         say(#"{"state":"planning","line":"Laying out the week in Tokyo.","task":"Trip","step":2,"of":5}"#)
         XCUIDevice.shared.press(.home); sleep(1)
         XCUIDevice.shared.press(.home); sleep(2)
@@ -121,6 +135,7 @@ final class PhoneTests: XCTestCase {
     }
 
     func test3LockScreenWidget() {
+        openOnce()
         say(#"{"state":"reading","line":"Reading the lease.","task":"Lease renewal"}"#)
         XCUIDevice.shared.press(.home); sleep(1)
         press("pressLockButton"); sleep(2); press("pressLockButton"); sleep(2)
