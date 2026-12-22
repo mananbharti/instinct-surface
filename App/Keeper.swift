@@ -1,7 +1,10 @@
 import ActivityKit
 import Observation
+import OSLog
 import UIKit
 import WidgetKit
+
+private let log = Logger(subsystem: "com.mananbharti.instinctnow", category: "keeper")
 
 /// Holds the state and keeps every surface in step with it.
 @MainActor @Observable
@@ -69,6 +72,7 @@ final class Keeper {
         } ?? false
 
         if isWorking { awake.hold() } else { awake.release() }
+        log.info("settle front=\(self.isInFront) working=\(isWorking) awake=\(self.awake.isHolding) following=\(self.line != nil)")
 
         if isInFront || (isWorking && awake.isHolding) {
             if line == nil { line = Task { await follow() } }
@@ -85,6 +89,7 @@ final class Keeper {
             do {
                 for try await message in feed.messages() {
                     failures = 0
+                    log.info("line: \(message?.work.rawValue ?? "nothing new", privacy: .public)")
                     if let message {
                         await take(.heard(message))
                     } else if case .lost(let last) = reading {
@@ -94,6 +99,7 @@ final class Keeper {
             } catch {
                 if Task.isCancelled { return }
                 failures += 1
+                log.info("line dropped, \(failures) in a row: \(error.localizedDescription, privacy: .public)")
                 // One dropped line is normal. Two in a row is worth saying.
                 if failures >= 2 { await take(.lost(last: reading?.message)) }
             }
@@ -134,11 +140,16 @@ final class Keeper {
             for card in cards { await card.end(content, dismissalPolicy: .after(Self.cardEnds(message))) }
         } else if let card = cards.first {
             for extra in cards.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
-            if card.content.state != state { await card.update(content) }
+            if card.content.state != state {
+                log.info("card: updating to \(message.work.rawValue, privacy: .public)")
+                await card.update(content)
+                log.info("card: updated")
+            }
         } else if message.isRunning(at: .now), !state.isLost {
             // Allowed only while the app is in front or run by a shortcut. iOS offers
             // no other way to start one without a push server.
-            _ = try? Activity.request(attributes: Job(), content: content)
+            do { _ = try Activity.request(attributes: Job(), content: content) }
+            catch { log.info("card: not started, \(error.localizedDescription, privacy: .public)") }
         }
     }
 

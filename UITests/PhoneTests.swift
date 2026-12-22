@@ -66,6 +66,7 @@ final class PhoneTests: XCTestCase {
         FileManager.default.createFile(atPath: "/tmp/shots/record", contents: nil)
         for i in 0..<6 { shoot("06-lock-\(i)") }
         sleep(12)
+        FileManager.default.createFile(atPath: "/tmp/shots/recorded", contents: nil)
         dump("06-lock")
         sleep(6)
         shoot("07-lock-later")
@@ -130,7 +131,8 @@ final class PhoneTests: XCTestCase {
         guard customize.waitForExistence(timeout: 6) else { return XCTFail("no Customize") }
         customize.tap(); sleep(3)
         shoot("31-customize"); dump("31-customize")
-        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.785)).tap(); sleep(3)
+        sleep(5)
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.785)).tap(); sleep(8)
         shoot("32-add"); dump("32-add")
         let mine = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Instinct Now'"))
         let list = phone.collectionViews.firstMatch
