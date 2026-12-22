@@ -61,12 +61,15 @@ import WidgetKit
     @Test func everyDrawingIsInTheBundle() {
         func exists(_ image: Image) -> Bool { (ImageRenderer(content: image).cgImage?.width ?? 0) > 8 }
         for work in Work.allCases {
-            #expect(exists(Drawing.still(work)), "\(work) still")
-            for index in 0..<work.frameCount {
-                #expect(exists(Drawing.frame(work, index)), "\(work) \(index)")
-                #expect(exists(Drawing.frame(work, index, small: true)), "\(work) \(index) small")
+            for size in [Drawing.Size.full, .mid, .lock] {
+                #expect(exists(Drawing.still(work, size)), "\(work) still\(size.rawValue)")
             }
-            #expect(!exists(Drawing.frame(work, work.frameCount)), "\(work) has more frames than it says")
+            for index in 0..<work.frameCount {
+                #expect(exists(Drawing.frame(work, index, .full)), "\(work) \(index)")
+                #expect(exists(Drawing.frame(work, index, .card)), "\(work) \(index) card")
+                #expect(exists(Drawing.frame(work, index, .small)), "\(work) \(index) small")
+            }
+            #expect(!exists(Drawing.frame(work, work.frameCount, .full)), "\(work) has more frames than it says")
         }
     }
 }

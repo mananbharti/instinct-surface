@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        only: [Tests, UITests/PhoneTests/test1LiveActivity, UITests/PhoneTests/test2HomeWidget, UITests/PhoneTests/test3LockScreenWidget]
+        only: [Tests, UITests/PhoneTests/test1LiveActivity, UITests/PhoneTests/test2HomeWidget, UITests/PhoneTests/test3LockScreenWidget, UITests/PhoneTests/test4EveryState]
     steps:
       - uses: actions/checkout@v4
       - run: which xcodegen || brew install --quiet xcodegen
@@ -55,6 +55,7 @@ jobs:
           [ -f /tmp/shots/record ] && wait $V || kill $V
           xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'subsystem == "com.mananbharti.instinctnow"' > /tmp/shots/app.log
           xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'eventMessage CONTAINS "com.mananbharti.instinctnow" AND (process == "liveactivitiesd" OR process == "runningboardd" OR process == "SpringBoard" OR process == "locationd" OR process == "chronod")' | tail -c 3000000 > /tmp/shots/system.log
+          xcrun simctl spawn $SIM log show --last 15m --info --debug --style compact --predicate 'process == "InstinctNowWidgets" AND (eventMessage CONTAINS[c] "archiv" OR eventMessage CONTAINS[c] "too large" OR messageType == error)' | tail -c 1000000 > /tmp/shots/widget.log
           exit $X
       - if: always()
         uses: actions/upload-artifact@v4

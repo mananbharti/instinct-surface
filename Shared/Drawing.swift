@@ -5,9 +5,13 @@ enum Drawing {
     private final class Marker {}
     static let bundle = Bundle(for: Marker.self)
 
-    static func still(_ work: Work) -> Image { Image("\(work.rawValue)-still", bundle: bundle) }
-    static func frame(_ work: Work, _ index: Int, small: Bool = false) -> Image {
-        Image("\(work.rawValue)-\(index)\(small ? "-small" : "")", bundle: bundle)
+    /// iOS will not draw a widget whose image is much larger than the widget, so the
+    /// smaller ones have a copy at their own size.
+    enum Size: String { case full = "", mid = "-mid", card = "-card", lock = "-lock", small = "-small" }
+
+    static func still(_ work: Work, _ size: Size) -> Image { Image("\(work.rawValue)-still\(size.rawValue)", bundle: bundle) }
+    static func frame(_ work: Work, _ index: Int, _ size: Size) -> Image {
+        Image("\(work.rawValue)-\(index)\(size.rawValue)", bundle: bundle)
     }
 }
 

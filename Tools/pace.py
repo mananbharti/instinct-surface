@@ -16,8 +16,8 @@ FPS = 30
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf", f"fps={FPS},crop={w}:{h}:{x}:{y},format=gray",
                       "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
 shots = np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(float)
-n = len(list((ROOT / "Shared/Frames.xcassets").glob(f"{state}-*.imageset")))
-drawn = [Image.open(ROOT / f"Shared/Frames.xcassets/{state}-{i}.imageset/{state}-{i}.png").getchannel("A") for i in range(n)]
+n = len(list((ROOT / "App/Frames.xcassets").glob(f"{state}-*.imageset")))
+drawn = [Image.open(ROOT / f"App/Frames.xcassets/{state}-{i}.imageset/{state}-{i}@3x.png").getchannel("A") for i in range(n)]
 k = min(w / drawn[0].width, h / drawn[0].height)
 size = (round(drawn[0].width * k), round(drawn[0].height * k))
 frames = []

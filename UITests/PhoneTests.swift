@@ -192,4 +192,18 @@ final class PhoneTests: XCTestCase {
         sleep(1)
         shoot("38-after-tap")
     }
+
+    /// iOS drops a card whose pictures it finds too large, so every state gets a turn.
+    func test4EveryState() {
+        say(#"{"state":"coding","line":"State coding.","task":"Every state"}"#)
+        openOnce()
+        for state in ["building", "celebrate", "coding", "connect", "data", "done", "email", "error", "idle", "listening",
+                      "ordering", "painting", "planning", "reading", "searching", "teaching", "testing", "thinking",
+                      "transcribe", "translate", "uploading", "video", "waiting", "writing"] {
+            say(#"{"state":"\#(state)","line":"State \#(state).","task":"Every state"}"#)
+            press("pressLockButton"); sleep(1); press("pressLockButton"); sleep(2)
+            XCTAssert(shows("State \(state).", within: 45), "\(state) never reached the card")
+            shoot("40-\(state)")
+        }
+    }
 }

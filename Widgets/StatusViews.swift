@@ -60,7 +60,7 @@ struct HomeView: View {
     }
 
     private func figure(inset: CGFloat) -> some View {
-        Drawing.still(face.work).chalk(.bottom)
+        Drawing.still(face.work, [.systemSmall, .systemMedium].contains(family) ? .mid : .full).chalk(.bottom)
             .padding(inset)
             .background { if rendering == .fullColor { Look.slate } }
     }
@@ -74,7 +74,7 @@ struct LockView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            Drawing.still(face.work).chalk().padding(9)
+            Drawing.still(face.work, .lock).chalk().padding(9)
                 .background { AccessoryWidgetBackground().clipShape(.circle) }
                 .accessibilityElement()
                 .accessibilityLabel(face.line)
@@ -85,7 +85,7 @@ struct LockView: View {
                     .lineLimit(3)
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Drawing.still(face.work).chalk().frame(width: 52)
+                Drawing.still(face.work, .lock).chalk().frame(width: 52)
             }
         default:
             Text(face.line)

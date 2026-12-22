@@ -11,7 +11,7 @@ struct ChalkLoop: View {
     let work: Work
     /// Any fixed moment in the past. The timers count from it.
     let since: Date
-    var isSmall = false
+    var size = Drawing.Size.card
     var isPlaying = true
 
     @Environment(\.isLuminanceReduced) private var isDimmed
@@ -53,7 +53,7 @@ struct ChalkLoop: View {
     }
 
     private func cell(_ slot: Int) -> some View {
-        Drawing.frame(work, slot % work.frameCount, small: isSmall).chalk().background(Look.slate)
+        Drawing.frame(work, slot % work.frameCount, size).chalk().background(Look.slate)
     }
 
     private func gate(opens offset: Double, every seconds: Int, side: CGFloat) -> some View {

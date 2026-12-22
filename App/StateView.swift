@@ -89,7 +89,7 @@ struct LoopView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: work.frameHold)) { clock in
             let index = Int(clock.date.timeIntervalSinceReferenceDate / work.frameHold) % work.frameCount
-            Drawing.frame(work, reduceMotion ? 0 : index).chalk()
+            Drawing.frame(work, reduceMotion ? 0 : index, .full).chalk()
         }
     }
 }

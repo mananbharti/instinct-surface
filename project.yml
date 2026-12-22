@@ -70,6 +70,7 @@ targets:
       - Tests
       - Shared
       - { path: Widgets, excludes: [Info.plist, JobActivity.swift] }
+      - App/Frames.xcassets
       - App/StateView.swift
       - App/Keeper.swift
       - App/Awake.swift

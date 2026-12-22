@@ -10,11 +10,11 @@ import numpy as np
 import uharfbuzz as hb
 from PIL import Image
 
-from make_assets import PAPER, ROOT, SRC
+from make_assets import FRAMES, PAPER, ROOT, SRC, STILLS
 
 
 def over_black(catalog, name):
-    im = Image.open(ROOT / catalog / f"{name}.imageset/{name}.png").convert("LA")
+    im = Image.open(ROOT / catalog / f"{name}.imageset/{name}@3x.png").convert("LA")
     l, a = (np.asarray(c).astype(int) for c in im.split())
     assert (l == 255).all(), name
     return a
@@ -40,8 +40,18 @@ def check_state(s):
     gif = Image.open(SRC / f"{s}-loop.gif")
     for i in range(gif.n_frames):
         gif.seek(i)
-        out.append(same(gif, over_black("Shared/Frames.xcassets", f"{s}-{i}"), f"{s}-{i}"))
+        out.append(same(gif, over_black("App/Frames.xcassets", f"{s}-{i}"), f"{s}-{i}"))
     return out
+
+
+def check_sizes():
+    """No copy is larger than the spot it is shown in, on 2x and 3x screens."""
+    for path in (ROOT / "Widgets/Small.xcassets").glob("*/*.png"):
+        kind, scale = path.stem.split("@")
+        points = {**STILLS, **FRAMES}[kind.split("-")[-1]]
+        assert max(Image.open(path).size) == points * int(scale[0]), path.name
+    n = len(list((ROOT / "Widgets/Small.xcassets").glob("*.imageset")))
+    print(f"{n} small copies: each the size of its spot")
 
 
 def check_font(k):
@@ -56,6 +66,7 @@ def check_font(k):
 
 
 if __name__ == "__main__":
+    check_sizes()
     with ProcessPoolExecutor(8) as pool:
         fonts = [pool.submit(check_font, k) for k in (2, 3, 5)]
         rows = [r for rs in pool.map(check_state, sorted(p.name[:-10] for p in SRC.glob("*-still.png"))) for r in rs]

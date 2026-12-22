@@ -37,7 +37,7 @@ struct JobActivity: Widget {
     }
 
     private func figure(_ face: Face, _ since: Date) -> some View {
-        ChalkLoop(work: face.work, since: since, isSmall: true, isPlaying: face.isLive)
+        ChalkLoop(work: face.work, since: since, size: .small, isPlaying: face.isLive)
             .frame(width: 28, height: 28)
     }
 }
