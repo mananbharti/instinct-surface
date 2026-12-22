@@ -37,6 +37,10 @@ import WidgetKit
         for (family, label, size) in sizes {
             for (name, face) in faces { try save("\(label)-\(name)", size, corner: 24, HomeView(face: face, family: family)) }
         }
+        if #available(iOS 27, *) {
+            try save("4tall-running", CGSize(width: 364, height: 594), corner: 24,
+                     HomeView(face: faces[0].1, family: .systemExtraLargePortrait))
+        }
     }
 
     @Test func cardAndApp() throws {
@@ -48,13 +52,15 @@ import WidgetKit
     }
 
     @Test func everyDrawingIsInTheBundle() {
+        let phone = UITraitCollection(displayScale: 3)
+        func exists(_ name: String) -> Bool { UIImage(named: name, in: Drawing.bundle, compatibleWith: phone) != nil }
         for work in Work.allCases {
-            #expect(UIImage(named: "\(work.rawValue)-still", in: Drawing.bundle, with: nil) != nil)
+            #expect(exists("\(work.rawValue)-still"))
             for index in 0..<work.frameCount {
-                #expect(UIImage(named: "\(work.rawValue)-\(index)", in: Drawing.bundle, with: nil) != nil)
-                #expect(UIImage(named: "\(work.rawValue)-\(index)-small", in: Drawing.bundle, with: nil) != nil)
+                #expect(exists("\(work.rawValue)-\(index)"), "\(work) \(index)")
+                #expect(exists("\(work.rawValue)-\(index)-small"), "\(work) \(index) small")
             }
-            #expect(UIImage(named: "\(work.rawValue)-\(work.frameCount)", in: Drawing.bundle, with: nil) == nil)
+            #expect(!exists("\(work.rawValue)-\(work.frameCount)"))
         }
     }
 }

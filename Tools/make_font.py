@@ -42,7 +42,8 @@ def build(n):
     fb.setupOS2(sTypoAscender=EM, sTypoDescender=0, sTypoLineGap=0, usWinAscent=EM, usWinDescent=0)
     fb.setupPost()
     # The seconds are the last two digits. Pair digits, then drop every glyph that
-    # still has something after it, so only the seconds decide.
+    # still has something after it, so only the seconds decide. The feature is ccmp
+    # because text layout may switch ligatures off, but never that.
     pairs = "\n".join(f"  sub d{a} d{b} by {'on' if (a * 10 + b) % n == 0 else 'off'};"
                       for a in range(10) for b in range(10))
     addOpenTypeFeaturesFromString(fb.font, f"""
@@ -55,7 +56,7 @@ lookup PAIR {{
 lookup LAST {{
   sub @any' @any by gone;
 }} LAST;
-feature liga {{ lookup PAIR; lookup LAST; }} liga;
+feature ccmp {{ lookup PAIR; lookup LAST; }} ccmp;
 """)
     OUT.mkdir(exist_ok=True)
     fb.save(OUT / f"{name}.ttf")

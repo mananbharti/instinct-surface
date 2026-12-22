@@ -22,7 +22,7 @@ struct StateView: View {
         .task {
             await keeper.check()
             try? await Task.sleep(for: .seconds(1))
-            if phase == .active, !isLeaving { keeper.askToStayAwake() }
+            if UIApplication.shared.applicationState == .active, !isLeaving { keeper.askToStayAwake() }
         }
     }
 

@@ -42,16 +42,23 @@ struct StatusProvider: TimelineProvider {
 }
 
 struct StatusWidget: Widget {
+    /// Every size iOS has. The large ones appear where the device offers them.
+    private static let families: [WidgetFamily] = {
+        var all: [WidgetFamily] = [
+            .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
+            .accessoryCircular, .accessoryRectangular, .accessoryInline,
+        ]
+        if #available(iOS 27, *) { all.append(.systemExtraLargePortrait) }
+        return all
+    }()
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "status", provider: StatusProvider()) { entry in
             StatusEntryView(face: entry.face)
         }
         .configurationDisplayName("Instinct")
         .description("What Instinct is doing.")
-        .supportedFamilies([
-            .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
-            .accessoryCircular, .accessoryRectangular, .accessoryInline,
-        ])
+        .supportedFamilies(Self.families)
         .contentMarginsDisabled()
     }
 }

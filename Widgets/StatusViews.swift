@@ -21,8 +21,8 @@ struct HomeView: View {
             HStack(spacing: 0) {
                 words(line: .headline, lines: 3, detail: .footnote)
                     .frame(maxHeight: .infinity, alignment: .topLeading)
-                    .padding(18)
-                figure(inset: 16).aspectRatio(1, contentMode: .fit)
+                    .padding(.vertical, 18).padding(.leading, 18).padding(.trailing, 12)
+                figure(inset: 14).aspectRatio(0.86, contentMode: .fit)
             }
         case .systemExtraLarge:
             HStack(spacing: 0) {
@@ -31,11 +31,16 @@ struct HomeView: View {
                     .padding(28)
                 figure(inset: 32).aspectRatio(1, contentMode: .fit)
             }
-        default:
+        case .systemLarge:
             VStack(spacing: 0) {
                 words(line: .title2, lines: 3, detail: .subheadline)
                     .padding(.horizontal, 22).padding(.vertical, 20)
                 figure(inset: 24)
+            }
+        default: // systemExtraLargePortrait, new in iOS 27
+            VStack(spacing: 0) {
+                words(line: .largeTitle, lines: 5, detail: .title3).padding(28)
+                figure(inset: 32)
             }
         }
     }
@@ -109,20 +114,23 @@ struct CardView: View {
     }
 }
 
-/// Task, line, and progress when the task has any.
+/// Task, line, and progress when the task has any. With no live task the line leads.
 struct JobWords: View {
     let face: Face
     var isCompact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(face.note ?? "Instinct")
+            let (first, second) = face.isLive ? (face.note ?? "Instinct", face.line) : (face.line, face.note)
+            Text(first)
                 .font(.system(isCompact ? .footnote : .headline, weight: .medium))
-                .lineLimit(1)
-            Text(face.line)
-                .font(.system(isCompact ? .caption2 : .subheadline))
-                .opacity(0.6)
-                .lineLimit(2)
+                .lineLimit(face.isLive ? 1 : 2)
+            if let second {
+                Text(second)
+                    .font(.system(isCompact ? .caption2 : .subheadline))
+                    .opacity(0.6)
+                    .lineLimit(2)
+            }
             Spacer(minLength: 0)
             if let fraction = face.fraction, let count = face.count {
                 if !isCompact {

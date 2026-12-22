@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds build/InstinctNow.ipa, unsigned: your installer signs it with your Apple ID.
-# Needs Xcode 26 or later, `brew install xcodegen`, and Feed.xcconfig.
+# Needs Xcode 27, `brew install xcodegen`, and Feed.xcconfig.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 grep -qE '^FEED_TOPIC = .{16,}' Feed.xcconfig || { echo "Feed.xcconfig has no topic" >&2; exit 1; }

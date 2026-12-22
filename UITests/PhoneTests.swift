@@ -62,6 +62,9 @@ final class PhoneTests: XCTestCase {
         sleep(5)
         press("pressLockButton"); sleep(2)
         press("pressLockButton"); sleep(2)
+        let allowCard = phone.buttons["Allow"].firstMatch
+        if allowCard.waitForExistence(timeout: 3) { allowCard.tap(); sleep(1) }
+        FileManager.default.createFile(atPath: "/tmp/shots/record", contents: nil)
         for i in 0..<6 { shoot("06-lock-\(i)") }
         dump("06-lock")
         sleep(6)
@@ -92,7 +95,7 @@ final class PhoneTests: XCTestCase {
         guard search.waitForExistence(timeout: 8) else { return XCTFail("no gallery") }
         search.tap(); search.typeText("Instinct"); sleep(2)
         shoot("22-search"); dump("22-search")
-        let row = phone.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Instinct Now'")).firstMatch
+        let row = phone.cells["Instinct Now"].firstMatch
         guard row.waitForExistence(timeout: 5) else { return XCTFail("not in the gallery") }
         row.tap(); sleep(2)
         shoot("23-pick"); dump("23-pick")
