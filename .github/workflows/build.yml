@@ -50,12 +50,15 @@ jobs:
            perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' xcrun simctl io $SIM recordVideo --codec h264 --force /tmp/shots/lock.mp4 2> /tmp/shots/recorder.log & R=$!
            for i in $(seq 40); do [ -f /tmp/shots/recorded ] && break; sleep 1; done
            kill -INT $R; wait $R) & V=$!
+          # What the widget extension costs, in CPU seconds, which a busy machine does not change.
+          (while :; do U=$(uptime | sed 's/.*averages*: //'); ps -Ao time,pid,comm | grep -E 'InstinctNowWidgets$' | sed "s|^|$(date +%T) load $U cpu |"; sleep 1; done > /tmp/shots/cost.log) &
           xcodebuild test-without-building -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim -only-testing:${{ matrix.only }} -parallel-testing-enabled NO > /tmp/shots/$NAME.log 2>&1; X=$?
           grep -E '✘|error:|Test Case|Test run with|SHOWS' /tmp/shots/$NAME.log | head -40
           [ -f /tmp/shots/record ] && wait $V || kill $V
           xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'subsystem == "com.mananbharti.instinctnow"' > /tmp/shots/app.log
           xcrun simctl spawn $SIM log show --last 15m --info --style compact --predicate 'eventMessage CONTAINS "com.mananbharti.instinctnow" AND (process == "liveactivitiesd" OR process == "runningboardd" OR process == "SpringBoard" OR process == "locationd" OR process == "chronod")' | tail -c 3000000 > /tmp/shots/system.log
           xcrun simctl spawn $SIM log show --last 15m --info --debug --style compact --predicate 'process == "InstinctNowWidgets" AND (eventMessage CONTAINS[c] "archiv" OR eventMessage CONTAINS[c] "too large" OR messageType == error)' | tail -c 1000000 > /tmp/shots/widget.log
+          xcrun simctl spawn $SIM log show --last 15m --style compact --predicate 'eventMessage CONTAINS "ChronodWidgetExtensionWatchdog"' | grep -E 'Terminating' > /tmp/shots/killed.log
           exit $X
       - if: always()
         uses: actions/upload-artifact@v4
