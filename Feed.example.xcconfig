@@ -1,0 +1,4 @@
+// The address of your state feed. Anyone who has the topic can read it, so this
+// file stays out of git. Copy it to Feed.xcconfig and put your own topic in.
+FEED_HOST = ntfy.sh
+FEED_TOPIC = 

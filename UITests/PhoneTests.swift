@@ -1,0 +1,111 @@
+import XCTest
+
+/// Uses the app the way a person would, on a simulator, with a real feed on a
+/// throwaway topic. Screenshots go to /tmp/shots.
+final class PhoneTests: XCTestCase {
+    private let app = XCUIApplication()
+    private let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var topic: String { ProcessInfo.processInfo.environment["FEED_TOPIC"] ?? "" }
+
+    override func setUp() { continueAfterFailure = true }
+
+    private func say(_ body: String) {
+        var request = URLRequest(url: URL(string: "https://ntfy.sh/\(topic)")!)
+        request.httpMethod = "POST"
+        request.httpBody = Data(body.utf8)
+        let sent = expectation(description: "sent")
+        URLSession.shared.dataTask(with: request) { _, response, error in
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, "\(String(describing: error))")
+            sent.fulfill()
+        }.resume()
+        wait(for: [sent], timeout: 20)
+        sleep(3)
+    }
+
+    private func shoot(_ name: String) {
+        try? FileManager.default.createDirectory(atPath: "/tmp/shots/phone", withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: "/tmp/shots/phone/\(name).png"))
+    }
+
+    private func dump(_ name: String) {
+        try? phone.debugDescription.write(toFile: "/tmp/shots/phone/\(name).txt", atomically: true, encoding: .utf8)
+    }
+
+    private func press(_ button: String) {
+        XCUIDevice.shared.perform(NSSelectorFromString(button))
+    }
+
+    func test1LiveActivity() {
+        say(#"{"state":"coding","line":"Wiring the booking form.","task":"Clinic site","step":3,"of":7}"#)
+        app.launch()
+        XCTAssert(app.staticTexts["Wiring the booking form."].waitForExistence(timeout: 15))
+        shoot("01-app")
+        let allow = phone.alerts.buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 12) { shoot("02-permission"); allow.tap() } else { XCTFail("not asked"); dump("02-none") }
+
+        // Instinct is not on this simulator, so this has to own up.
+        app.tap()
+        XCTAssert(app.staticTexts["Instinct didn’t open. Is it installed?"].waitForExistence(timeout: 8))
+        shoot("03-not-installed")
+
+        XCUIDevice.shared.press(.home)
+        sleep(3)
+        shoot("04-island-compact")
+        let island = phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.032))
+        island.press(forDuration: 1.2)
+        for i in 0..<4 { shoot("05-island-expanded-\(i)") }
+        dump("05-island")
+        XCUIDevice.shared.press(.home)
+
+        // The app is closed. Only its background session can carry this to the card.
+        say(#"{"state":"searching","line":"Finding a photo of the clinic.","task":"Clinic site","step":5,"of":7}"#)
+        sleep(5)
+        press("pressLockButton"); sleep(2)
+        press("pressLockButton"); sleep(2)
+        for i in 0..<6 { shoot("06-lock-\(i)") }
+        dump("06-lock")
+        sleep(6)
+        shoot("07-lock-later")
+        XCTAssert(phone.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Finding a photo'")).firstMatch.exists, "the card did not follow the feed")
+
+        say(#"{"state":"done","line":"The site is live.","task":"Clinic site"}"#)
+        sleep(4)
+        press("pressLockButton"); sleep(1); press("pressLockButton"); sleep(2)
+        shoot("08-lock-done")
+        XCUIDevice.shared.press(.home)
+    }
+
+    func test2HomeWidget() {
+        say(#"{"state":"planning","line":"Laying out the week in Tokyo.","task":"Trip","step":2,"of":5}"#)
+        XCUIDevice.shared.press(.home); sleep(1)
+        XCUIDevice.shared.press(.home); sleep(2)
+        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+        sleep(1)
+        shoot("20-edit"); dump("20-edit")
+        for label in ["Edit", "Add Widget"] {
+            let button = phone.buttons[label].firstMatch
+            if button.waitForExistence(timeout: 5) { button.tap(); sleep(1) }
+        }
+        shoot("21-gallery"); dump("21-gallery")
+        let search = phone.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 8) else { return XCTFail("no gallery") }
+        search.tap(); search.typeText("Instinct"); sleep(2)
+        shoot("22-search"); dump("22-search")
+        let row = phone.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Instinct Now'")).firstMatch
+        guard row.waitForExistence(timeout: 5) else { return XCTFail("not in the gallery") }
+        row.tap(); sleep(2)
+        shoot("23-pick"); dump("23-pick")
+        phone.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
+        sleep(3)
+        XCUIDevice.shared.press(.home); sleep(8)
+        shoot("24-home"); dump("24-home")
+        let widget = phone.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Laying out the week'")).firstMatch
+        XCTAssert(widget.waitForExistence(timeout: 20), "the widget did not read the feed")
+        if widget.exists { widget.tap() }
+        XCTAssert(app.wait(for: .runningForeground, timeout: 8), "a tap did not open the app")
+        sleep(2)
+        shoot("25-after-tap")
+    }
+}

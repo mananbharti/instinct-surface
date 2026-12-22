@@ -1,0 +1,86 @@
+name: InstinctNow
+options:
+  deploymentTarget: { iOS: "18.0" }
+  createIntermediateGroups: true
+configFiles: { Debug: Feed.xcconfig, Release: Feed.xcconfig }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  InstinctNow:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies: [{ target: InstinctNowWidgets }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mananbharti.instinctnow
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Instinct Now
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FeedHost: $(FEED_HOST)
+        FeedTopic: $(FEED_TOPIC)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [fetch, location]
+        BGTaskSchedulerPermittedIdentifiers: [check]
+        NSLocationWhenInUseUsageDescription: >-
+          iOS closes this app within seconds unless it uses location. Allowing it keeps
+          the Lock Screen up to date while Instinct works. Your location is never read,
+          stored or sent.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mananbharti.instinctnow
+            CFBundleURLSchemes: [instinct-now]
+        ITSAppUsesNonExemptEncryption: false
+  InstinctNowWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared, { path: Fonts, buildPhase: resources }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mananbharti.instinctnow.widgets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Instinct Now
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FeedHost: $(FEED_HOST)
+        FeedTopic: $(FEED_TOPIC)
+        UIAppFonts: [InstinctTick2.ttf, InstinctTick3.ttf, InstinctTick5.ttf]
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - Shared
+      - { path: Widgets, excludes: [Info.plist, JobActivity.swift] }
+      - App/StateView.swift
+      - App/Keeper.swift
+      - App/Awake.swift
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: InstinctNow }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  InstinctNow:
+    build: { targets: { InstinctNow: all, Tests: [test], UITests: [test] } }
+    test: { targets: [Tests, UITests] }

@@ -1,0 +1,50 @@
+name: Build
+on: [push, workflow_dispatch]
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: which xcodegen || brew install --quiet xcodegen
+      - env: { FEED_TOPIC: "${{ secrets.FEED_TOPIC }}" }
+        run: printf 'FEED_HOST = ntfy.sh\nFEED_TOPIC = %s\n' "$FEED_TOPIC" > Feed.xcconfig
+      - run: Tools/build-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: build/InstinctNow.ipa, if-no-files-found: error }
+      - name: What this iOS offers
+        run: |
+          S=$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks
+          grep -hA40 'enum WidgetFamily' $S/WidgetKit.framework/Modules/WidgetKit.swiftmodule/arm64e-apple-ios.swiftinterface | head -60 || true
+          grep -rhA12 'enum ActivityFamily' $S/WidgetKit.framework $S/ActivityKit.framework --include='arm64e-apple-ios.swiftinterface' | head -30 || true
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: which xcodegen || brew install --quiet xcodegen
+      - name: A throwaway feed
+        run: |
+          T=instinct-now-test-$(openssl rand -hex 12)
+          printf 'FEED_HOST = ntfy.sh\nFEED_TOPIC = %s\n' $T > Feed.xcconfig
+          echo "TEST_RUNNER_FEED_TOPIC=$T" >> $GITHUB_ENV
+          xcodegen generate --quiet
+          mkdir -p /tmp/shots
+          D=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|test("iOS-27-2"))|.value[]|select(.name=="iPhone 18 Pro")][0].udid')
+          echo "SIM=$D" >> $GITHUB_ENV
+          xcrun simctl boot $D
+      - run: xcodebuild -quiet build-for-testing -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim
+      - name: Rules and renders
+        run: xcodebuild test-without-building -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim -only-testing:Tests 2>&1 | grep -vE '^\s*$' | tail -60; exit ${PIPESTATUS[0]}
+      - name: On the phone
+        if: always()
+        run: |
+          xcrun simctl io $SIM recordVideo --codec h264 --force /tmp/shots/phone.mp4 & R=$!
+          xcodebuild test-without-building -project InstinctNow.xcodeproj -scheme InstinctNow -destination "id=$SIM" -derivedDataPath build/sim -only-testing:UITests -parallel-testing-enabled NO 2>&1 | grep -E 'error|Test Case|failed|passed|Executed' | tail -60; X=${PIPESTATUS[0]}
+          kill -INT $R; wait $R || true
+          exit $X
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/shots }
