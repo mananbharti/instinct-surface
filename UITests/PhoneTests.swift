@@ -166,18 +166,22 @@ final class PhoneTests: XCTestCase {
         guard mine.firstMatch.exists else { return XCTFail("not offered") }
         mine.firstMatch.tap(); sleep(3)
         shoot("34-mine"); dump("34-mine")
-        let sample = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'in a line'"))
-        for i in 0..<2 {
-            if sample.firstMatch.waitForExistence(timeout: 4) { sample.firstMatch.tap() }
-            else { phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap() }
+        for size in ["Circular", "Rectangular"] {
+            let tile = phone.buttons.matching(NSPredicate(format: "value CONTAINS %@", size)).firstMatch
+            if tile.waitForExistence(timeout: 5) { tile.tap() } else { XCTFail("no \(size) size") }
+            sleep(3)
+            shoot("35-added-\(size)"); dump("35-added-\(size)")
+        }
+        // The picker, then the list behind it, then the editor, then the row of Lock Screens.
+        let done = phone.buttons["editing-done"].firstMatch
+        for _ in 0..<3 where !(done.exists && done.isHittable) {
+            let close = phone.buttons.matching(NSPredicate(format: "label ==[c] 'close'")).firstMatch
+            if close.exists { close.tap() } else { phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
             sleep(2)
-            shoot("35-added-\(i)"); dump("35-added-\(i)")
-            phone.swipeLeft(); sleep(1)
         }
-        for label in ["Close", "Done", "Done"] {
-            let button = phone.buttons[label].firstMatch
-            if button.waitForExistence(timeout: 3), button.isHittable { button.tap(); sleep(2) }
-        }
+        if done.exists { done.tap(); sleep(4) } else { XCTFail("no Done"); dump("35-stuck") }
+        shoot("36-row"); dump("36-row")
+        if customize.exists { phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap(); sleep(3) }
         shoot("36-set"); dump("36-set")
         press("pressLockButton"); sleep(2); press("pressLockButton"); sleep(4)
         shoot("37-lock"); dump("37-lock")
