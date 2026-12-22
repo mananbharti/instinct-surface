@@ -46,7 +46,9 @@ final class PhoneTests: XCTestCase {
 
     /// iOS offers an app's widgets only once the app has been opened.
     private func openOnce() {
-        app.launch(); sleep(4)
+        app.launch()
+        let allow = phone.alerts.buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 20) { allow.tap(); sleep(2) } else { XCTFail("not asked") }
         XCUIDevice.shared.press(.home); sleep(3)
     }
 
@@ -139,11 +141,13 @@ final class PhoneTests: XCTestCase {
         say(#"{"state":"reading","line":"Reading the lease.","task":"Lease renewal"}"#)
         XCUIDevice.shared.press(.home); sleep(1)
         press("pressLockButton"); sleep(2); press("pressLockButton"); sleep(2)
-        phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(forDuration: 2)
-        sleep(2)
-        shoot("30-posters"); dump("30-posters")
         let customize = phone.buttons["Customize"].firstMatch
-        guard customize.waitForExistence(timeout: 6) else { return XCTFail("no Customize") }
+        for _ in 0..<4 where !customize.exists {
+            phone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(forDuration: 2)
+            _ = customize.waitForExistence(timeout: 5)
+        }
+        shoot("30-posters"); dump("30-posters")
+        guard customize.exists else { return XCTFail("no Customize") }
         customize.tap(); sleep(3)
         shoot("31-customize"); dump("31-customize")
         sleep(5)
