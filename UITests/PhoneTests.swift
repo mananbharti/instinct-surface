@@ -76,6 +76,13 @@ final class PhoneTests: XCTestCase {
         sleep(4)
         press("pressLockButton"); sleep(1); press("pressLockButton"); sleep(2)
         shoot("08-lock-done")
+        // The next job begins with the app still closed. The same card has to carry it.
+        say(#"{"state":"email","line":"Telling the clinic.","task":"Follow-up"}"#)
+        sleep(4)
+        press("pressLockButton"); sleep(1); press("pressLockButton"); sleep(2)
+        shoot("09-lock-next")
+        XCTAssert(phone.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Telling the clinic'")).firstMatch.exists, "the next task did not show")
         XCUIDevice.shared.press(.home)
     }
 

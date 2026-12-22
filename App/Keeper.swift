@@ -20,8 +20,13 @@ final class Keeper {
     @ObservationIgnored private var widgetsReloaded = Date.distantPast
     @ObservationIgnored private var isInFront = false
 
-    /// A quiet task keeps its card this long, saying so, before the card goes.
-    private static let giveUpAfter: TimeInterval = 60 * 60
+    /// How long a card outlives the last word of it. A quiet task stays an hour,
+    /// saying so. A finished one stays ten minutes: if Instinct moves on to something
+    /// else the same card carries on, which matters because iOS will not let a closed
+    /// app start a new one.
+    private static func cardEnds(_ message: Message) -> Date {
+        message.sentAt.addingTimeInterval(message.work.isRunning ? 60 * 60 : 10 * 60)
+    }
 
     private init() {
         reading = Feed.remembered.map(Reading.heard)
@@ -60,7 +65,7 @@ final class Keeper {
     /// of everything otherwise.
     private func settle() {
         let isWorking = reading?.message.map {
-            $0.work.isRunning && Date.now < $0.sentAt.addingTimeInterval(Self.giveUpAfter)
+            Date.now < Self.cardEnds($0) && ($0.work.isRunning || hasCard)
         } ?? false
 
         if isWorking { awake.hold() } else { awake.release() }
@@ -80,7 +85,11 @@ final class Keeper {
             do {
                 for try await message in feed.messages() {
                     failures = 0
-                    await take(.heard(message))
+                    if let message {
+                        await take(.heard(message))
+                    } else if case .lost(let last) = reading {
+                        await take(last.map(Reading.heard) ?? .silent)
+                    }
                 }
             } catch {
                 if Task.isCancelled { return }
@@ -118,11 +127,11 @@ final class Keeper {
         if case .lost = reading { state.isLost = true }
         let content = ActivityContent(state: state, staleDate: message.expires)
 
-        let isOver = !message.work.isRunning || Date.now > message.sentAt.addingTimeInterval(Self.giveUpAfter)
-        if isOver {
-            for card in cards {
-                await card.end(content, dismissalPolicy: message.work.isRunning ? .immediate : .after(.now + 10 * 60))
-            }
+        if Date.now >= Self.cardEnds(message) {
+            for card in cards { await card.end(nil, dismissalPolicy: .immediate) }
+        } else if !message.work.isRunning, !awake.isHolding, !isInFront {
+            // About to be suspended, so iOS has to take the card down.
+            for card in cards { await card.end(content, dismissalPolicy: .after(Self.cardEnds(message))) }
         } else if let card = cards.first {
             for extra in cards.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
             if card.content.state != state { await card.update(content) }

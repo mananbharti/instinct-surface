@@ -58,15 +58,16 @@ struct Feed: Sendable {
     // MARK: Staying on the line
 
     /// The latest message, then each new one as it is sent, until the line drops.
-    func messages() -> AsyncThrowingStream<Message, Error> {
+    /// nil means the feed is there and had nothing new to say.
+    func messages() -> AsyncThrowingStream<Message?, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     let (bytes, response) = try await Self.session.bytes(from: url(polling: false))
                     try Self.require(response)
                     for try await line in bytes.lines {
-                        guard let message = try Self.message(in: line) else { continue }
-                        Self.remembered = message
+                        let message = try Self.message(in: line)
+                        if let message { Self.remembered = message }
                         continuation.yield(message)
                     }
                     continuation.finish(throwing: URLError(.networkConnectionLost))
